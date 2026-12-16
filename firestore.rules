@@ -1,0 +1,241 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // AUTHENTICATION HELPERS
+    // ==========================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function own(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function userDocumentExists() {
+      return signedIn() &&
+        exists(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        );
+    }
+
+    function userRole() {
+      return userDocumentExists()
+        ? get(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+          ).data.role
+        : '';
+    }
+
+    function isAdmin() {
+      return userDocumentExists()
+        && userRole() == 'admin'
+        && get(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.adminApproved == true;
+    }
+
+    function validRole(role) {
+      return role in ['player', 'coach', 'sponsor'];
+    }
+
+
+    // ==========================================
+    // USER ACCOUNTS
+    // ==========================================
+
+    match /users/{uid} {
+
+      allow read: if own(uid) || isAdmin();
+
+      allow create: if own(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid',
+          'publicId',
+          'role',
+          'email',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid',
+          'publicId',
+          'role',
+          'email',
+          'createdAt'
+        ])
+        && request.resource.data.uid == uid
+        && validRole(request.resource.data.role);
+
+      allow update: if own(uid)
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'displayName',
+            'photoURL',
+            'updatedAt'
+          ])
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.uid == resource.data.uid;
+
+      allow delete: if isAdmin();
+    }
+
+
+    // ==========================================
+    // ADMIN ACCOUNTS
+    // ==========================================
+
+    match /admins/{uid} {
+
+      allow read: if own(uid) && isAdmin();
+
+      // Admin accounts must be provisioned securely
+      // through Firebase Admin SDK.
+
+      allow create, update, delete: if false;
+    }
+
+
+    // ==========================================
+    // PLAYER PROFILES
+    // ==========================================
+
+    match /players/{uid} {
+
+      allow read: if own(uid) || isAdmin();
+
+      allow create: if own(uid)
+        && userRole() == 'player'
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'player'
+        && request.resource.data.verification.adminVerified == false;
+
+      allow update: if isAdmin() || (
+        own(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.id == resource.data.id
+        && !request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasAny([
+            'uid',
+            'id',
+            'role',
+            'verification',
+            'createdAt'
+          ])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+
+    // ==========================================
+    // COACH PROFILES
+    // ==========================================
+
+    match /coaches/{uid} {
+
+      allow read: if own(uid) || isAdmin();
+
+      allow create: if own(uid)
+        && userRole() == 'coach'
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'coach'
+        && request.resource.data.verified == false;
+
+      allow update: if isAdmin() || (
+        own(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.id == resource.data.id
+        && !request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasAny([
+            'uid',
+            'id',
+            'role',
+            'verified',
+            'createdAt'
+          ])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+
+    // ==========================================
+    // SPONSOR PROFILES
+    // ==========================================
+
+    match /sponsors/{uid} {
+
+      allow read: if own(uid) || isAdmin();
+
+      allow create: if own(uid)
+        && userRole() == 'sponsor'
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'sponsor'
+        && request.resource.data.verified == false;
+
+      allow update: if isAdmin() || (
+        own(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.id == resource.data.id
+        && !request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasAny([
+            'uid',
+            'id',
+            'role',
+            'verified',
+            'createdAt'
+          ])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+
+    // ==========================================
+    // UNIQUE ID COUNTERS
+    // ==========================================
+
+    match /counters/{role} {
+
+      allow read: if signedIn() && validRole(role);
+
+      allow create: if signedIn()
+        && validRole(role)
+        && request.resource.data.keys().hasOnly([
+          'value',
+          'updatedAt'
+        ])
+        && request.resource.data.value == 1;
+
+      allow update: if signedIn()
+        && validRole(role)
+        && request.resource.data.keys().hasOnly([
+          'value',
+          'updatedAt'
+        ])
+        && request.resource.data.value == resource.data.value + 1;
+
+      allow delete: if false;
+    }
+
+
+    // ==========================================
+    // DEFAULT DENY
+    // ==========================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+  }
+}

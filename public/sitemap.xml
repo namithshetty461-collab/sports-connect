@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://ais-pre-4tmghy5m6guhyz46paudmi-846848057797.asia-northeast1.run.app/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://ais-pre-4tmghy5m6guhyz46paudmi-846848057797.asia-northeast1.run.app/#players</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://ais-pre-4tmghy5m6guhyz46paudmi-846848057797.asia-northeast1.run.app/#coaches</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ais-pre-4tmghy5m6guhyz46paudmi-846848057797.asia-northeast1.run.app/#sponsors</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://ais-pre-4tmghy5m6guhyz46paudmi-846848057797.asia-northeast1.run.app/#leagues</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+</urlset>

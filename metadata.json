@@ -1,0 +1,6 @@
+{
+  "name": "SPORTS CONNECT",
+  "description": "Rural Sports Talent Discovery & Sponsorship Platform connecting rural athletes with coaches, sponsors, teams, and community tournaments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
