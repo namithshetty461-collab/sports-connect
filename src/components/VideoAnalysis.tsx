@@ -1,5 +1,4 @@
-﻿
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -50,9 +49,8 @@ const SPORTS = [
   'Other'
 ];
 
-const API_BASE = (
-  import.meta.env.VITE_ML_API_URL || 'http://127.0.0.1:8000'
-).replace(/\/+$/, '');
+// Render ML backend
+const API_BASE = 'https://sports-connect-1.onrender.com';
 
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
@@ -143,11 +141,12 @@ export const VideoAnalysis: React.FC = () => {
       }
 
       setResult(data as Analysis);
+
     } catch (e) {
       if (e instanceof TypeError) {
         setError(
           'Unable to connect to the Sports Connect ML backend. ' +
-          'Please check your internet connection and try again.'
+          'Please check the backend connection and CORS settings.'
         );
       } else {
         setError(
@@ -322,7 +321,10 @@ export const VideoAnalysis: React.FC = () => {
                     <div
                       className="h-full bg-amber-400"
                       style={{
-                        width: result.motion_activity_score + '%'
+                        width: Math.max(
+                          0,
+                          Math.min(100, result.motion_activity_score)
+                        ) + '%'
                       }}
                     />
                   </div>
