@@ -9,7 +9,7 @@ Features:
 
 IMPORTANT:
 Performance assessment is a rule-based baseline,
-not a trained or validated ML prediction.
+not a trained or scientifically validated ML prediction.
 """
 
 import os
@@ -42,15 +42,22 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(
     title="Sports Connect Multi-Sport Intelligence API",
-    version="0.3.0"
+    description="Multi-sport performance assessment and video analysis",
+    version="0.4.0"
 )
+
+# CORS CONFIGURATION
+# Supports localhost and Vercel deployments.
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
-        "http://127.0.0.1:3000"
+        "http://127.0.0.1:3000",
+        "https://sports-connect-dkhh-por2wgmcv-namithshetty461-1917.vercel.app",
+        "https://sports-connect-dkhh-5n5s08abu-namithshetty461-1917.vercel.app"
     ],
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -177,7 +184,7 @@ SPORTS = {
 
 
 # =====================================================
-# 4. ASSESSMENT REQUEST
+# 4. ASSESSMENT REQUEST MODEL
 # =====================================================
 
 class AssessmentRequest(BaseModel):
@@ -302,15 +309,17 @@ def assess(request: AssessmentRequest):
             }
         )
 
-    scores = []
     weighted_total = 0.0
 
+    scores = []
+
     strengths = []
+
     development = []
 
     for key, label, ideal, cap, higher, weight in fields:
 
-        value = float(request.metrics[key])
+        value = request.metrics[key]
 
         if not math.isfinite(value) or not (0 <= value <= 10000):
 
@@ -350,13 +359,17 @@ def assess(request: AssessmentRequest):
         max(0, min(100, weighted_total))
     )
 
-    band = (
-        "Strong current indicators"
-        if overall >= 75
-        else "Developing indicators"
-        if overall >= 50
-        else "Needs more performance evidence"
-    )
+    if overall >= 75:
+
+        band = "Strong current indicators"
+
+    elif overall >= 50:
+
+        band = "Developing indicators"
+
+    else:
+
+        band = "Needs more performance evidence"
 
     if not strengths:
 
@@ -371,21 +384,13 @@ def assess(request: AssessmentRequest):
         )
 
     return {
-
         "sport": request.sport,
-
         "score": overall,
-
         "assessment": band,
-
         "metricScores": scores,
-
         "strengths": strengths,
-
         "developmentAreas": development,
-
         "method": "Sport-specific weighted rule-based assessment",
-
         "note": (
             "This is an experimental baseline, not a trained or "
             "validated ML prediction. Do not use it alone for "
@@ -457,10 +462,6 @@ async def analyze_video(
     sport: str = Form("Other")
 
 ):
-
-    # ---------------------------------------------
-    # VALIDATE VIDEO FORMAT
-    # ---------------------------------------------
 
     suffix = Path(
         file.filename or "video.mp4"
@@ -638,9 +639,7 @@ async def analyze_video(
 
                         continue
 
-                    # ---------------------------------
                     # MOTION ANALYSIS
-                    # ---------------------------------
 
                     motion_frame = resize_frame(
                         frame,
@@ -669,9 +668,7 @@ async def analyze_video(
 
                     previous = gray
 
-                    # ---------------------------------
                     # POSE DETECTION
-                    # ---------------------------------
 
                     pose_frame = resize_frame(
                         frame,
@@ -732,8 +729,6 @@ async def analyze_video(
 
                     sampled_frames += 1
 
-                    # Stop after frame limit
-
                     if sampled_frames >= MAX_SAMPLED_FRAMES:
 
                         processing_limit_reached = (
@@ -764,17 +759,13 @@ async def analyze_video(
             )
 
         # -----------------------------------------
-        # CALCULATE MOTION SCORE
+        # MOTION SCORE
         # -----------------------------------------
 
         motion_ratio = (
-
             sum(motion_values) / len(motion_values)
-
             if motion_values
-
             else 0
-
         )
 
         motion_score = int(
@@ -802,35 +793,25 @@ async def analyze_video(
             level = "High"
 
         # -----------------------------------------
-        # CALCULATE BRIGHTNESS
+        # BRIGHTNESS
         # -----------------------------------------
 
         average_brightness = round(
-
-            sum(brightness_values)
-            / len(brightness_values),
-
+            sum(brightness_values) / len(brightness_values),
             1
-
         )
 
         # -----------------------------------------
-        # CALCULATE POSE VISIBILITY
+        # POSE VISIBILITY
         # -----------------------------------------
 
         average_visibility = (
-
             round(
-                sum(visibility_values)
-                / len(visibility_values),
-
+                sum(visibility_values) / len(visibility_values),
                 3
             )
-
             if visibility_values
-
             else 0
-
         )
 
         # -----------------------------------------
@@ -965,4 +946,7 @@ async def analyze_video(
 
         if temp_path and os.path.exists(temp_path):
 
-            os.remove(temp_path)
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
